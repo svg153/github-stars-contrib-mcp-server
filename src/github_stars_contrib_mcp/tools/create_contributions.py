@@ -33,6 +33,16 @@ class ContributionInput(BaseModel):
         default=None,
         description="Optional visibility flag; when omitted, new contributions are public",
     )
+    client_id: str | None = Field(
+        default=None,
+        description=(
+            "Optional stable caller-controlled ID (1-255 chars: letters, numbers, "
+            "'.', '_', ':', '-'). Items with a client_id are written via the "
+            "idempotent REST PUT upsert; items without it go through the batch "
+            "POST, which the API stores without a caller client ID and cannot "
+            "later update idempotently."
+        ),
+    )
 
     @field_validator("type", mode="before")
     @classmethod
@@ -77,6 +87,7 @@ async def create_contributions_impl(data: list[dict]) -> dict:
                     "error": f"Invalid URL ({reason}) for: {item.url}",
                 }
         private = item.private
+        client_id = item.client_id
         item = {
             "title": item.title,
             "url": str(item.url),
@@ -86,16 +97,32 @@ async def create_contributions_impl(data: list[dict]) -> dict:
         }
         if private is not None:
             item["private"] = private
+        if client_id:
+            item["client_id"] = client_id
         items.append(item)
 
     try:
         result = await CreateContributions(get_stars_api())(items)
-        return {"success": True, "ids": (result or {}).get("ids", [])}
+        if not getattr(result, "ok", True):
+            return {"success": False, "error": getattr(result, "error", "API error")}
+        response: dict = {"success": True, "ids": (result or {}).get("ids", [])}
+        failed = (result or {}).get("failed")
+        if failed:
+            response["failed"] = failed
+        return response
     except Exception as exc:
         return {"success": False, "error": str(exc)}
 
 
 @mcp.tool()
 async def create_contributions(data: list[dict]) -> dict:
-    """Create one or more contributions in one REST POST request."""
+    """Create one or more contributions.
+
+    Each item may carry an optional `client_id`: items with one are written
+    through the idempotent REST PUT upsert (re-running updates in place), while
+    items without one are sent as a single batch POST. The Stars batch POST
+    ignores caller-provided client IDs, so records created that way come back
+    with `externalId: null` and cannot be updated idempotently later — prefer
+    a stable `client_id` per item whenever the batch may be re-run.
+    """
     return await create_contributions_impl(data)

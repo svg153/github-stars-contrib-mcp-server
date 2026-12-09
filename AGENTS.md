@@ -10,10 +10,12 @@ Source of truth: `src/github_stars_contrib_mcp/tools/*` and `src/github_stars_co
 
 ## Contribution tools
 
-- `list_contributions(page=1)` — authenticated REST GET with pagination.
+- `list_contributions(page=1, all_pages=false)` — authenticated REST GET with pagination (10 per page); `all_pages=true` walks every page for a full duplicate-check baseline.
 - `create_contribution(data)` — REST POST one item.
-- `create_contributions(data)` — REST POST batch.
+- `create_contributions(data)` — mixed batch: items carrying `client_id` are written via the idempotent REST PUT upsert; items without one go through a single REST POST batch.
 - `upsert_contribution(client_id, data)` — REST PUT by stable caller-controlled client ID; pass the complete contribution.
+
+The Stars batch POST ignores any caller-provided client ID and stores `externalId: null`, so batch-only records can never be updated idempotently afterwards. Pass a stable `client_id` per item whenever a batch may be re-run. Client IDs are 1-255 characters using letters, numbers, `.`, `_`, `:`, or `-`, and are immutable once bound.
 
 Never translate a legacy GraphQL contribution/server ID into a REST `client_id`. Do not invent a contribution DELETE operation; deletion is a Stars web UI operation.
 

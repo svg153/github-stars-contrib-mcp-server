@@ -93,7 +93,10 @@ use `upsert_contribution` with a stable client ID such as
 Prefer per-item PUT upserts over the batch POST endpoint: the batch POST
 ignores caller-provided client IDs (records come back with `externalId: null`
 and cannot be updated idempotently afterwards), while PUT binds the client ID
-durably. There is no API delete; mistakes must be removed in the Stars web UI.
+durably. Records that already have `externalId: null` (legacy or batch-created)
+are read-only through the API: fold their improvements into a new upsert and
+ask the user to remove the stale record in the Stars web UI. There is no API
+delete; mistakes must be removed in the Stars web UI.
 
 Never publish, approve, or write directly from this skill without the explicit user
 decision rules of those skills.

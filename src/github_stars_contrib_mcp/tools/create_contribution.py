@@ -62,6 +62,8 @@ async def create_contribution_impl(data: dict) -> dict:
         if payload.private is not None:
             kwargs["private"] = payload.private
         result = await use_case(**kwargs)
+        if not getattr(result, "ok", True):
+            return {"success": False, "error": getattr(result, "error", "API error")}
         return {"success": True, "contribution": result.get("createContribution")}
     except Exception as exc:
         return {"success": False, "error": str(exc)}

@@ -128,6 +128,77 @@ async def test_create_contributions_posts_batch(mock_httpx_client):
 
 
 @pytest.mark.asyncio
+async def test_create_contributions_empty_list_fails_without_request(mock_httpx_client):
+    result = await make_client().create_contributions([])
+    assert result.ok is False
+    assert "at least one" in result.error
+    mock_httpx_client.request.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_create_contributions_invalid_client_id_fails_without_request(
+    mock_httpx_client,
+):
+    result = await make_client().create_contributions(
+        [{"title": "Talk", "client_id": "bad id with spaces"}]
+    )
+    assert result.ok is False
+    assert "client ID" in result.error
+    mock_httpx_client.request.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_create_contributions_with_client_id_uses_idempotent_put(
+    mock_httpx_client,
+):
+    mock_httpx_client.request.return_value = response(
+        201, {"data": {"id": "srv1", "externalId": "stable:one"}}
+    )
+    result = await make_client().create_contributions(
+        [{"title": "Talk", "client_id": "stable:one", "type": "SPEAKING"}]
+    )
+    assert result.ok is True
+    assert result.data["ids"] == ["srv1"]
+    mock_httpx_client.request.assert_awaited_once_with(
+        "PUT",
+        "https://stars.example/api/contributions/stable%3Aone",
+        params=None,
+        json={"title": "Talk", "type": "SPEAKING"},
+    )
+
+
+@pytest.mark.asyncio
+async def test_create_contributions_mixed_batch_splits_put_and_post(mock_httpx_client):
+    # Two calls: PUT then POST; return distinct responses per call.
+    mock_httpx_client.request.side_effect = [
+        response(201, {"data": {"id": "srv1"}}),
+        response(201, {"data": [{"id": "srv2"}]}),
+    ]
+    result = await make_client().create_contributions(
+        [{"title": "A", "client_id": "stable:one"}, {"title": "B"}]
+    )
+    assert result.ok is True
+    assert result.data["ids"] == ["srv1", "srv2"]
+    calls = mock_httpx_client.request.await_args_list
+    assert calls[0].args[0] == "PUT"
+    assert calls[1].args[0] == "POST"
+    assert calls[1].kwargs["json"] == {"data": [{"title": "B"}]}
+
+
+@pytest.mark.asyncio
+async def test_create_contributions_partial_failure_reports_failed_items(
+    mock_httpx_client,
+):
+    mock_httpx_client.request.return_value = response(403, {"message": "forbidden"})
+    result = await make_client().create_contributions(
+        [{"title": "A", "client_id": "stable:one"}]
+    )
+    assert result.ok is False
+    assert "1 of 1" in result.error
+    assert result.data["failed"][0]["client_id"] == "stable:one"
+
+
+@pytest.mark.asyncio
 async def test_create_one_keeps_existing_result_shape(mock_httpx_client):
     mock_httpx_client.request.return_value = response(
         200, {"data": [{"id": "one", "title": "A"}]}
