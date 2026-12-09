@@ -90,6 +90,10 @@ gaps that need user confirmation. Then hand review to `review-candidates` and
 publication to `publish-approved`. When the user instead wants direct REST writes,
 use `upsert_contribution` with a stable client ID such as
 `event:<community>-<slug>-<yyyymmdd>` so re-runs update instead of duplicate.
+Prefer per-item PUT upserts over the batch POST endpoint: the batch POST
+ignores caller-provided client IDs (records come back with `externalId: null`
+and cannot be updated idempotently afterwards), while PUT binds the client ID
+durably. There is no API delete; mistakes must be removed in the Stars web UI.
 
 Never publish, approve, or write directly from this skill without the explicit user
 decision rules of those skills.
