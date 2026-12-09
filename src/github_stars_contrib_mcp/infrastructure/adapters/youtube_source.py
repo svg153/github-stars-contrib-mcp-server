@@ -316,7 +316,7 @@ class YouTubeSourceAdapter:
             description=description,
             published_at=published_at,
             author=channel_title,
-            type_hint=ContributionType.VIDEO_PODCAST,
+            type_hint=ContributionType.VIDEO,
             metadata={
                 "channel_id": channel_id,
                 "video_id": video_id,

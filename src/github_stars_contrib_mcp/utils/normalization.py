@@ -29,6 +29,28 @@ def normalize_platform(value: str) -> tuple[str, bool]:
     return mapped, was_aliased
 
 
+def normalize_contribution_type(value: str) -> tuple[str, bool]:
+    """Normalize a contribution type string to the live REST API enum values.
+
+    Returns a tuple (normalized_value, was_aliased) where `was_aliased` is True
+    when a legacy type was mapped.
+
+    Accepted aliases (types retired by the new Contributions API):
+      - VIDEO_PODCAST -> VIDEO
+      - FORUM -> OTHER
+    """
+    if value is None:
+        return "", False
+    upper = str(value).upper()
+    alias_map = {
+        "VIDEO_PODCAST": "VIDEO",
+        "FORUM": "OTHER",
+    }
+    mapped = alias_map.get(upper, upper)
+    was_aliased = mapped != upper
+    return mapped, was_aliased
+
+
 def normalize_description(desc: str | None) -> str:
     """Ensure description is a non-null string for GraphQL mutations.
 

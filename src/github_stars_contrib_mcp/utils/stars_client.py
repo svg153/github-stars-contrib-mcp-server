@@ -127,19 +127,24 @@ class StarsClient:
         return APIResult(True, {"ids": ids, "contributions": contributions})
 
     async def create_contribution(
-        self, type: str, date: str, title: str, url: str, description: str
+        self,
+        type: str,
+        date: str,
+        title: str,
+        url: str,
+        description: str,
+        private: bool | None = None,
     ) -> APIResult:
-        result = await self.create_contributions(
-            [
-                {
-                    "type": type,
-                    "date": date,
-                    "title": title,
-                    "url": url,
-                    "description": description,
-                }
-            ]
-        )
+        item: dict[str, Any] = {
+            "type": type,
+            "date": date,
+            "title": title,
+            "url": url,
+            "description": description,
+        }
+        if private is not None:
+            item["private"] = private
+        result = await self.create_contributions([item])
         if not result.ok:
             return result
         contributions = (result.data or {}).get("contributions", [])

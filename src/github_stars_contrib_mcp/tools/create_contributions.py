@@ -5,14 +5,17 @@ from __future__ import annotations
 from datetime import datetime
 
 import structlog
-from pydantic import BaseModel, Field, HttpUrl, ValidationError
+from pydantic import BaseModel, Field, HttpUrl, ValidationError, field_validator
 
 from ..application.use_cases.create_contributions import CreateContributions
 from ..config.settings import settings
 from ..di.container import get_stars_api
 from ..models import ContributionType
 from ..shared import mcp
-from ..utils.normalization import normalize_description
+from ..utils.normalization import (
+    normalize_contribution_type,
+    normalize_description,
+)
 from ..utils.url_check import check_url_head
 
 logger = structlog.get_logger(__name__)
@@ -23,9 +26,25 @@ class ContributionInput(BaseModel):
     url: HttpUrl
     description: str | None = None
     type: ContributionType = Field(
-        description="Contribution type, one of: SPEAKING, BLOGPOST, ARTICLE_PUBLICATION, EVENT_ORGANIZATION, HACKATHON, OPEN_SOURCE_PROJECT, VIDEO_PODCAST, FORUM, OTHER"
+        description="Contribution type, one of: SPEAKING, BLOGPOST, ARTICLE_PUBLICATION, HACKATHON, OPEN_SOURCE_PROJECT, VIDEO, PODCAST, EVENT_ORGANIZATION, OTHER"
     )
     date: datetime
+    private: bool | None = Field(
+        default=None,
+        description="Optional visibility flag; when omitted, new contributions are public",
+    )
+
+    @field_validator("type", mode="before")
+    @classmethod
+    def _normalize_legacy_type(cls, value: object) -> object:
+        if isinstance(value, str):
+            normalized, was_aliased = normalize_contribution_type(value)
+            if was_aliased:
+                logger.warning(
+                    "contribution_type_aliased", value=value, normalized=normalized
+                )
+            return normalized
+        return value
 
 
 class CreateContributionsArgs(BaseModel):
@@ -57,15 +76,17 @@ async def create_contributions_impl(data: list[dict]) -> dict:
                     "success": False,
                     "error": f"Invalid URL ({reason}) for: {item.url}",
                 }
-        items.append(
-            {
-                "title": item.title,
-                "url": str(item.url),
-                "description": normalize_description(item.description),
-                "type": item.type.value,
-                "date": item.date.isoformat(),
-            }
-        )
+        private = item.private
+        item = {
+            "title": item.title,
+            "url": str(item.url),
+            "description": normalize_description(item.description),
+            "type": item.type.value,
+            "date": item.date.isoformat(),
+        }
+        if private is not None:
+            item["private"] = private
+        items.append(item)
 
     try:
         result = await CreateContributions(get_stars_api())(items)

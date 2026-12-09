@@ -146,6 +146,36 @@ async def test_create_one_keeps_existing_result_shape(mock_httpx_client):
 
 
 @pytest.mark.asyncio
+async def test_create_one_includes_private_only_when_provided(mock_httpx_client):
+    mock_httpx_client.request.return_value = response(201, {"data": [{"id": "one"}]})
+
+    await make_client().create_contribution(
+        type="VIDEO",
+        date="2026-08-25T00:00:00+00:00",
+        title="A",
+        url="https://example.com",
+        description="",
+    )
+    body = mock_httpx_client.request.await_args.kwargs["json"]
+    assert "private" not in body["data"][0]
+
+    mock_httpx_client.request.reset_mock()
+    mock_httpx_client.request.return_value = response(201, {"data": [{"id": "two"}]})
+
+    await make_client().create_contribution(
+        type="PODCAST",
+        date="2026-08-25T00:00:00+00:00",
+        title="B",
+        url="https://example.com",
+        description="",
+        private=True,
+    )
+    body = mock_httpx_client.request.await_args.kwargs["json"]
+    assert body["data"][0]["private"] is True
+    assert body["data"][0]["type"] == "PODCAST"
+
+
+@pytest.mark.asyncio
 async def test_upsert_uses_client_id_put(mock_httpx_client):
     mock_httpx_client.request.return_value = response(
         200, {"data": [{"id": "server-id", "title": "A"}]}

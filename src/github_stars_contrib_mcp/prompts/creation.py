@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from datetime import datetime
 
+import structlog
 from pydantic import BaseModel, HttpUrl, ValidationError
 
 from ..models import ContributionType
 from ..shared import mcp
+from ..utils.normalization import normalize_contribution_type
 from .errors import build_error, field_errors_from
 from .validation import (
     contribution_type_values,
@@ -16,6 +18,8 @@ from .validation import (
 )
 
 __all__ = ["ContributionDraft", "contribution_create", "contribution_create_impl"]
+
+logger = structlog.get_logger(__name__)
 
 _REQUIRED_FIELDS = ("title", "url", "type", "date")
 
@@ -28,6 +32,7 @@ class ContributionDraft(BaseModel):
     description: str | None = None
     type: ContributionType | None = None
     date: datetime | None = None
+    private: bool | None = None
 
 
 def contribution_create_impl(
@@ -37,6 +42,7 @@ def contribution_create_impl(
     description: str | None = None,
     type: str | None = None,  # noqa: A002 - mirrors the MCP tool argument name
     date: str | None = None,
+    private: bool | None = None,
 ) -> str:
     """Validate the draft and render the creation instructions."""
     try:
@@ -48,13 +54,24 @@ def contribution_create_impl(
             hint="Pass an ISO 8601 date such as 2026-02-14.",
         )
 
+    normalized_type = type
+    if type:
+        normalized_type, was_aliased = normalize_contribution_type(type)
+        if was_aliased:
+            logger.warning(
+                "contribution_create.type_aliased",
+                value=type,
+                normalized=normalized_type,
+            )
+
     try:
         draft = ContributionDraft(
             title=title,
             url=url,
             description=description,
-            type=ContributionType(type) if type else None,
+            type=ContributionType(normalized_type) if normalized_type else None,
             date=parsed_date,
+            private=private,
         )
     except ValidationError as exc:
         return build_error(
@@ -81,6 +98,10 @@ def contribution_create_impl(
         render_field("type", draft.type.value if draft.type else None),
         render_field("date", draft.date.isoformat() if draft.date else None),
         render_field("description", draft.description),
+    ]
+    if draft.private is not None:
+        lines.append(f"- private: {draft.private}")
+    lines += [
         "",
     ]
 
@@ -97,6 +118,8 @@ def contribution_create_impl(
         "title, url, type, date and the optional description.",
         "- Use `upsert_contribution` with a stable caller-controlled `client_id` "
         "when the write must be idempotent and retryable.",
+        "- Pass the optional `private` boolean to hide a contribution from the "
+        "public profile; omit it to keep new contributions public.",
         "- Never translate a legacy server-generated contribution ID into a REST "
         "`client_id`; `client_id` is always chosen by the caller.",
         "- Contribution deletion is not available through this server.",
@@ -111,6 +134,7 @@ def contribution_create(  # noqa: A002 - `type` is the documented MCP argument n
     description: str | None = None,
     type: str | None = None,
     date: str | None = None,
+    private: bool | None = None,
 ) -> str:
     """Draft a Stars contribution and explain the REST write to perform."""
     return contribution_create_impl(
@@ -119,4 +143,5 @@ def contribution_create(  # noqa: A002 - `type` is the documented MCP argument n
         description=description,
         type=type,
         date=date,
+        private=private,
     )

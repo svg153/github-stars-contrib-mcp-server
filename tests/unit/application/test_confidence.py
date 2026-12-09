@@ -26,7 +26,7 @@ def test_confidence_is_separate_explainable_and_ambiguity_sensitive() -> None:
         external_id="video-1",
         title="A talk",
         url="https://youtube.com/watch?v=1",
-        contribution_type=ContributionType.VIDEO_PODCAST,
+        contribution_type=ContributionType.VIDEO,
         date=datetime(2026, 9, 1, tzinfo=UTC),
         provenance=Provenance(adapter="youtube", adapter_version="1"),
     )

@@ -73,7 +73,7 @@ async def test_feed_fallback_is_limited_safe_fetch_and_incremental() -> None:
     assert len(first[0].emissions) == 1
     emission = first[0].emissions[0]
     assert emission.item.external_id == "youtube:video:abc123"
-    assert emission.item.type_hint is ContributionType.VIDEO_PODCAST
+    assert emission.item.type_hint is ContributionType.VIDEO
     assert emission.item.metadata["limited_history"] is True
     assert "feeds/videos.xml" in fetcher.requests[0].url
     assert fetcher.requests[0].url.endswith(f"channel_id={CHANNEL_ID}")
