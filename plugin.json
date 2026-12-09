@@ -17,6 +17,7 @@
     "discover-social-contributions",
     "sync-source",
     "review-candidates",
-    "publish-approved"
+    "publish-approved",
+    "purge-legacy-contributions"
   ]
 }

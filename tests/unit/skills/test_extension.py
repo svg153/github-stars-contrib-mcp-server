@@ -72,7 +72,7 @@ async def test_skills_list_is_complete_cacheable_and_paginated() -> None:
         )
         assert [skill.frontmatter["name"] for skill in second.skills] == [
             "publish-approved",
-            "review-candidates",
+            "purge-legacy-contributions",
         ]
         assert second.next_cursor == "4"
 
@@ -81,6 +81,7 @@ async def test_skills_list_is_complete_cacheable_and_paginated() -> None:
             SkillsListResult,
         )
         assert [skill.frontmatter["name"] for skill in third.skills] == [
+            "review-candidates",
             "sync-source",
         ]
         assert third.next_cursor is None
