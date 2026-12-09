@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — host-side social discovery skill
+
+### Added
+
+- New repository skill `discover-social-contributions`: host-agent research playbook for contribution sources the deterministic adapters cannot reach (community Luma/Meetup calendars, Sessionize/Pretalx event portals, public social posts, personal blogs). Logged-in browsing is allowed only in the user's own browser profile with explicit approval; the MCP server never automates browsers. Findings hand off to `review-candidates`/`publish-approved` or idempotent `upsert_contribution` client IDs.
+
+### Documentation
+
+- Updated `README.md`, `agents/README.md`, `agents/contribution-curator.md` and the APM consumption example in `docs/skills-distribution.md` to include the fifth skill.
+
 ## Unreleased — MCP prompts and argument completion
 
 ### Added

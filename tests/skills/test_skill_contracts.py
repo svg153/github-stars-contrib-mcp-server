@@ -93,12 +93,31 @@ def test_publish_approved_contract() -> None:
     _assert_no_direct_provider_logic(text)
 
 
+def test_discover_social_contributions_contract() -> None:
+    text = _read(SKILLS / "discover-social-contributions" / "SKILL.md")
+    for anchor in (
+        "`list_contributions`",
+        "`review-candidates`",
+        "`publish-approved`",
+        "`upsert_contribution`",
+        "UNTRUSTED_SOURCE_CONTENT",
+        "explicitly approves",
+        "Never fabricate",
+    ):
+        assert anchor in text
+    assert "luma.com" in text
+    assert "meetup.com" in text
+    assert "sessionize.com" in text
+    _assert_no_direct_provider_logic(text)
+
+
 def test_agent_guidance_contract() -> None:
     readme = _read(AGENTS / "README.md")
     agent = _read(AGENTS / "contribution-curator.md")
     combined = f"{readme}\n{agent}"
     for skill in (
         "discover-my-contributions",
+        "discover-social-contributions",
         "sync-source",
         "review-candidates",
         "publish-approved",

@@ -84,6 +84,7 @@ immutable commit rather than `main` for reproducibility, for example:
 dependencies:
   apm:
     - svg153/github-stars-contrib-mcp-server/skills/discover-my-contributions#<reviewed-40-char-commit>
+    - svg153/github-stars-contrib-mcp-server/skills/discover-social-contributions#<reviewed-40-char-commit>
     - svg153/github-stars-contrib-mcp-server/skills/sync-source#<reviewed-40-char-commit>
     - svg153/github-stars-contrib-mcp-server/skills/review-candidates#<reviewed-40-char-commit>
     - svg153/github-stars-contrib-mcp-server/skills/publish-approved#<reviewed-40-char-commit>

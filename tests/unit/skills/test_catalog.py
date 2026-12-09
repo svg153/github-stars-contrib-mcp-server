@@ -33,11 +33,12 @@ def _write_skill(
     return skill
 
 
-def test_repository_catalog_discovers_the_four_canonical_skills() -> None:
+def test_repository_catalog_discovers_the_five_canonical_skills() -> None:
     catalog = SkillCatalog()
 
     assert [entry.name for entry in catalog.list()] == [
         "discover-my-contributions",
+        "discover-social-contributions",
         "publish-approved",
         "review-candidates",
         "sync-source",

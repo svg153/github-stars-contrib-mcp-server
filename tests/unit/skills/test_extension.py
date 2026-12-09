@@ -62,7 +62,7 @@ async def test_skills_list_is_complete_cacheable_and_paginated() -> None:
         assert first.cache_scope == "public"
         assert [skill.frontmatter["name"] for skill in first.skills] == [
             "discover-my-contributions",
-            "publish-approved",
+            "discover-social-contributions",
         ]
         assert first.next_cursor == "2"
 
@@ -71,12 +71,21 @@ async def test_skills_list_is_complete_cacheable_and_paginated() -> None:
             SkillsListResult,
         )
         assert [skill.frontmatter["name"] for skill in second.skills] == [
+            "publish-approved",
             "review-candidates",
+        ]
+        assert second.next_cursor == "4"
+
+        third = await client.session.send_request(
+            SkillsListRequest(params=SkillsListParams(cursor=second.next_cursor)),
+            SkillsListResult,
+        )
+        assert [skill.frontmatter["name"] for skill in third.skills] == [
             "sync-source",
         ]
-        assert second.next_cursor is None
+        assert third.next_cursor is None
 
-        for entry in [*first.skills, *second.skills]:
+        for entry in [*first.skills, *second.skills, *third.skills]:
             assert entry.uri == f"skill://{entry.frontmatter['name']}/SKILL.md"
             assert entry.resources
             assert any(resource.uri == entry.uri for resource in entry.resources)
@@ -125,7 +134,10 @@ async def test_resources_read_is_lazy_and_matches_advertised_manifest_bytes() ->
         raw = contents.text.encode("utf-8")
         assert len(raw) == manifest.size
         assert f"sha256:{hashlib.sha256(raw).hexdigest()}" == manifest.digest
-        assert contents.text.startswith("---\nname: discover-my-contributions\n")
+        # Windows checkouts may materialize LF files as CRLF; compare normalized text.
+        assert contents.text.replace("\r\n", "\n").startswith(
+            "---\nname: discover-my-contributions\n"
+        )
 
 
 @pytest.mark.asyncio
