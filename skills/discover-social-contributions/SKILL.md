@@ -52,6 +52,18 @@ Work source by source and keep an evidence note per candidate.
 6. Personal blogs: fetch the blog index, sitemap, or feed. Some publications exist
    only on LinkedIn; ask the user to confirm or point to those posts instead of
    guessing them.
+7. YouTube channels (public, no browser needed): fetch the channel tab page and
+   extract the `var ytInitialData` JSON with brace matching — a lazy regex up to
+   `});</script>` fails because of nested scripts. Current YouTube renders tab
+   items as `lockupViewModel` nodes (not the retired `videoRenderer`): video ID in
+   `contentId`, title in `metadata.lockupMetadataViewModel.title.content`, and
+   rows like views or "Streamed X ago" in
+   `metadata.contentMetadataViewModel.metadataRows[].metadataParts[].text.content`.
+   For exact dates and descriptions fetch each watch page and read
+   `"publishDate"`, `"shortDescription"`, and `"author"`. The channel RSS feed
+   (`https://www.youtube.com/feeds/videos.xml?channel_id=...`) covers only the
+   latest ~15 items, so prefer page scraping for older history. Streams live on
+   the `/streams` tab; recorded uploads on `/videos`.
 
 ## Evidence rules
 
@@ -63,6 +75,10 @@ role (organizer, speaker, author, contributor), and a mapped `ContributionType`
 - Ownership must come from explicit evidence: an organizer field on the event page,
   an author byline, a Sessionize speaker profile, or the authenticated GitHub
   identity. Never infer ownership from a shared domain or a name similarity.
+  For community livestreams, require an explicit signal (the user named in the
+  stream title/description, or an existing organizer contribution for that same
+  event); otherwise list the stream as an unconfirmed candidate instead of
+  publishing it.
 - Check each candidate against the baseline from step 1 before proposing it.
 - Descriptions should be concise, in the profile's working language, and include the
   verifiable links so a reviewer can check every claim.
