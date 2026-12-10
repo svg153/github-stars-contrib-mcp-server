@@ -5,13 +5,13 @@ from __future__ import annotations
 from datetime import datetime
 
 import structlog
-from pydantic import BaseModel, Field, HttpUrl, ValidationError
+from pydantic import BaseModel, Field, HttpUrl, ValidationError, field_validator
 
 from ..application.use_cases.create_contribution import CreateContribution
 from ..di.container import get_stars_api
 from ..models import ContributionType
 from ..shared import mcp
-from ..utils.normalization import normalize_description
+from ..utils.normalization import normalize_contribution_type, normalize_description
 
 logger = structlog.get_logger(__name__)
 
@@ -21,9 +21,25 @@ class ContributionInput(BaseModel):
     url: HttpUrl
     description: str | None = None
     type: ContributionType = Field(
-        description="Contribution type, one of: SPEAKING, BLOGPOST, ARTICLE_PUBLICATION, EVENT_ORGANIZATION, HACKATHON, OPEN_SOURCE_PROJECT, VIDEO_PODCAST, FORUM, OTHER"
+        description="Contribution type, one of: SPEAKING, BLOGPOST, ARTICLE_PUBLICATION, HACKATHON, OPEN_SOURCE_PROJECT, VIDEO, PODCAST, EVENT_ORGANIZATION, OTHER"
     )
     date: datetime
+    private: bool | None = Field(
+        default=None,
+        description="Optional visibility flag; when omitted, new contributions are public",
+    )
+
+    @field_validator("type", mode="before")
+    @classmethod
+    def _normalize_legacy_type(cls, value: object) -> object:
+        if isinstance(value, str):
+            normalized, was_aliased = normalize_contribution_type(value)
+            if was_aliased:
+                logger.warning(
+                    "contribution_type_aliased", value=value, normalized=normalized
+                )
+            return normalized
+        return value
 
 
 async def create_contribution_impl(data: dict) -> dict:
@@ -36,13 +52,18 @@ async def create_contribution_impl(data: dict) -> dict:
 
     try:
         use_case = CreateContribution(get_stars_api())
-        result = await use_case(
-            type=payload.type.value,
-            date=payload.date.isoformat(),
-            title=payload.title,
-            url=str(payload.url),
-            description=normalize_description(payload.description),
-        )
+        kwargs = {
+            "type": payload.type.value,
+            "date": payload.date.isoformat(),
+            "title": payload.title,
+            "url": str(payload.url),
+            "description": normalize_description(payload.description),
+        }
+        if payload.private is not None:
+            kwargs["private"] = payload.private
+        result = await use_case(**kwargs)
+        if not getattr(result, "ok", True):
+            return {"success": False, "error": getattr(result, "error", "API error")}
         return {"success": True, "contribution": result.get("createContribution")}
     except Exception as exc:
         return {"success": False, "error": str(exc)}

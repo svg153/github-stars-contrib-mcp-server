@@ -99,7 +99,7 @@
       "external_id": "video-1",
       "title": "Agent security walkthrough",
       "url": "https://youtube.com/watch?v=video1",
-      "type": "VIDEO_PODCAST",
+      "type": "VIDEO",
       "date": "2026-08-24T09:00:00+00:00",
       "provenance": {
         "author_identity_verified": true
@@ -119,7 +119,7 @@
     "local": [],
     "expected": {
       "duplicate": "clear",
-      "type": "VIDEO_PODCAST",
+      "type": "VIDEO",
       "ownership_min": 0.99,
       "ownership_max": 1.0,
       "contribution_min": 0.94,

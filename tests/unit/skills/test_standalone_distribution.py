@@ -33,7 +33,9 @@ def test_agent_plugin_metadata_tracks_project_and_canonical_skills() -> None:
     )
     assert skill_names == {
         "discover-my-contributions",
+        "discover-social-contributions",
         "publish-approved",
+        "purge-legacy-contributions",
         "review-candidates",
         "sync-source",
     }
@@ -55,7 +57,9 @@ def test_standalone_distribution_does_not_duplicate_skill_authoring_tree() -> No
         path.name for path in (ROOT / "skills").iterdir() if path.is_dir()
     ) == [
         "discover-my-contributions",
+        "discover-social-contributions",
         "publish-approved",
+        "purge-legacy-contributions",
         "review-candidates",
         "sync-source",
     ]

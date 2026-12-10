@@ -8,8 +8,20 @@ class CreateContribution:
         self._api = stars_api
 
     async def __call__(
-        self, *, type: str, date: str, title: str, url: str, description: str | None
+        self,
+        *,
+        type: str,
+        date: str,
+        title: str,
+        url: str,
+        description: str | None,
+        private: bool | None = None,
     ) -> dict:
         return await self._api.create_contribution(
-            type=type, date=date, title=title, url=url, description=description
+            type=type,
+            date=date,
+            title=title,
+            url=url,
+            description=description,
+            private=private,
         )

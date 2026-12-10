@@ -166,7 +166,7 @@ class YouTubeFeedSourceAdapter:
                 published_at=entry.published_at,
                 updated_at=entry.updated_at,
                 author=entry.author,
-                type_hint=ContributionType.VIDEO_PODCAST,
+                type_hint=ContributionType.VIDEO,
                 metadata={
                     "channel_id": channel_id,
                     "video_id": video_id,

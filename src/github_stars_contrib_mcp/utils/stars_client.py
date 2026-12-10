@@ -106,40 +106,117 @@ class StarsClient:
         )
 
     async def create_contributions(self, items: list[dict[str, Any]]) -> APIResult:
-        result = await self._execute_rest(
-            "POST", json_body={"data": items}, op="createContributions"
-        )
-        if not result["ok"]:
-            return APIResult(False, None, result["error"])
-        body = result["data"] or {}
-        contributions = body.get("data", []) if isinstance(body, dict) else []
-        if not isinstance(contributions, list):
-            contributions = [contributions]
-        ids = [
-            item.get("id")
-            for item in contributions
-            if isinstance(item, dict) and item.get("id")
-        ]
+        """Create contributions, routing each item by caller intent.
+
+        Items carrying a ``client_id`` are written through the idempotent
+        REST PUT upsert; items without one go through the single batch POST.
+        The Stars batch POST ignores any caller-provided client ID and stores
+        ``externalId: null``, so those records can never be updated
+        idempotently afterwards — prefer per-item client IDs when the caller
+        may re-run the same batch.
+        """
+        if not items:
+            return APIResult(False, None, "at least one contribution is required")
+        upserts: list[tuple[str, dict[str, Any]]] = []
+        batch: list[dict[str, Any]] = []
         for item in items:
+            if not isinstance(item, dict):
+                return APIResult(False, None, "each contribution must be an object")
+            client_id = item.get("client_id") or item.get("clientId")
+            if client_id:
+                client_id = str(client_id)
+                if not _CLIENT_ID_RE.fullmatch(client_id):
+                    return APIResult(
+                        False,
+                        None,
+                        "client ID must be 1-255 characters using letters, "
+                        "numbers, '.', '_', ':', or '-'",
+                    )
+                payload = {
+                    key: value
+                    for key, value in item.items()
+                    if key not in {"client_id", "clientId"}
+                }
+                upserts.append((client_id, payload))
+            else:
+                batch.append(item)
+
+        ids: list[str] = []
+        contributions: list[dict[str, Any]] = []
+        failed: list[dict[str, Any]] = []
+
+        for client_id, payload in upserts:
+            result = await self.upsert_contribution(client_id, payload)
             MetricsCollector.record_contribution_created(
-                str(item.get("type") or "UNKNOWN")
+                str(payload.get("type") or "UNKNOWN")
             )
-        return APIResult(True, {"ids": ids, "contributions": contributions})
+            if result.ok:
+                contribution = (result.data or {}).get("upsertContribution")
+                if isinstance(contribution, dict):
+                    contributions.append(contribution)
+                    if contribution.get("id"):
+                        ids.append(contribution["id"])
+            else:
+                failed.append({"client_id": client_id, "error": result.error})
+
+        if batch:
+            logger.warning(
+                "stars_client.batch_post_without_client_ids",
+                count=len(batch),
+                hint=(
+                    "The Stars batch POST ignores caller-provided client IDs and "
+                    "stores externalId null, so these records cannot be updated "
+                    "idempotently later; pass a client_id per item for PUT upserts."
+                ),
+            )
+            result = await self._execute_rest(
+                "POST", json_body={"data": batch}, op="createContributions"
+            )
+            for item in batch:
+                MetricsCollector.record_contribution_created(
+                    str(item.get("type") or "UNKNOWN")
+                )
+            if result["ok"]:
+                body = result["data"] or {}
+                created = body.get("data", []) if isinstance(body, dict) else []
+                if not isinstance(created, list):
+                    created = [created]
+                for item in created:
+                    if isinstance(item, dict):
+                        contributions.append(item)
+                        if item.get("id"):
+                            ids.append(item["id"])
+            else:
+                failed.append({"batch": len(batch), "error": result["error"]})
+
+        if not failed:
+            return APIResult(True, {"ids": ids, "contributions": contributions})
+        error = "; ".join(str(item.get("error")) for item in failed)
+        return APIResult(
+            False,
+            {"ids": ids, "contributions": contributions, "failed": failed},
+            f"{len(failed)} of {len(items)} contribution(s) failed: {error}",
+        )
 
     async def create_contribution(
-        self, type: str, date: str, title: str, url: str, description: str
+        self,
+        type: str,
+        date: str,
+        title: str,
+        url: str,
+        description: str,
+        private: bool | None = None,
     ) -> APIResult:
-        result = await self.create_contributions(
-            [
-                {
-                    "type": type,
-                    "date": date,
-                    "title": title,
-                    "url": url,
-                    "description": description,
-                }
-            ]
-        )
+        item: dict[str, Any] = {
+            "type": type,
+            "date": date,
+            "title": title,
+            "url": url,
+            "description": description,
+        }
+        if private is not None:
+            item["private"] = private
+        result = await self.create_contributions([item])
         if not result.ok:
             return result
         contributions = (result.data or {}).get("contributions", [])

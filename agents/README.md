@@ -7,15 +7,21 @@ This directory contains host-neutral examples for composing the GitHub Stars con
 `contribution-curator.md` composes:
 
 1. `discover-my-contributions`
-2. `sync-source`
-3. `review-candidates`
-4. `publish-approved`
+2. `discover-social-contributions`
+3. `sync-source`
+4. `review-candidates`
+5. `publish-approved`
+
+`discover-social-contributions` is host-side research guidance for sources the deterministic
+adapters cannot reach (community Luma/Meetup calendars, Sessionize portals, public social
+posts, personal blogs). The MCP server itself never automates browsers; logged-in browsing
+happens only in the user's own profile with explicit per-session approval.
 
 The MCP server remains authoritative for deterministic source trust, safe fetching, candidate lifecycle, deduplication, review transitions, and publication policy. The agent is only an orchestration layer.
 
 ## Host setup
 
-Use any MCP-capable host that can connect over stdio or Streamable HTTP. Point the host's skill loader at the repository `skills/` directory, or copy those four skill directories into the host's supported skill location.
+Use any MCP-capable host that can connect over stdio or Streamable HTTP. Point the host's skill loader at the repository `skills/` directory, or copy those five skill directories into the host's supported skill location.
 
 For stdio, configure the server command conceptually as:
 

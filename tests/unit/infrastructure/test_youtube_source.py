@@ -104,7 +104,7 @@ async def test_data_api_resolves_handle_pages_uploads_and_batches_metadata() -> 
         "youtube:video:video-2",
     ]
     assert all(
-        emission.item.type_hint is ContributionType.VIDEO_PODCAST
+        emission.item.type_hint is ContributionType.VIDEO
         for emission in batches[0].emissions
     )
     assert batches[0].next_cursor["channel_id"] == channel_id

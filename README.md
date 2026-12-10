@@ -95,6 +95,7 @@ Discovery/review tools:
 Included skills:
 
 - `discover-my-contributions` — bootstrap/sync trusted sources and build a review queue.
+- `discover-social-contributions` — host-side research of community calendars (Luma/Meetup), Sessionize portals, public social posts and blogs; logged-in browsing only in the user's own profile with explicit approval, then hand-off to review.
 - `sync-source` — diagnose or refresh one source without provider bypasses.
 - `review-candidates` — inspect evidence/provenance/conflicts and record explicit human decisions.
 - `publish-approved` — mandatory dry-run first, then real publish only after explicit current user intent.

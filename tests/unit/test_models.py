@@ -24,8 +24,8 @@ class TestContributionType:
             "EVENT_ORGANIZATION",
             "HACKATHON",
             "OPEN_SOURCE_PROJECT",
-            "VIDEO_PODCAST",
-            "FORUM",
+            "VIDEO",
+            "PODCAST",
             "OTHER",
         ],
     )

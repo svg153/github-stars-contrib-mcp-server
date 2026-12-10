@@ -16,7 +16,14 @@ class StarsAPIPort(Protocol):
         ...
 
     async def create_contribution(
-        self, *, type: str, date: str, title: str, url: str, description: str | None
+        self,
+        *,
+        type: str,
+        date: str,
+        title: str,
+        url: str,
+        description: str | None,
+        private: bool | None = None,
     ) -> dict[str, Any]:
         """Create a single contribution via REST POST."""
         ...
