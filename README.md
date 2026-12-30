@@ -185,3 +185,13 @@ pytest -q tests/skills/test_skill_contracts.py tests/unit/skills
 Stars API integration tests are isolated in a separate workflow and use `STARS_API_TOKEN` when configured. Mutation tests remain opt-in with `STARS_E2E_MUTATE=1`; they use stable PUT client IDs because REST does not provide DELETE cleanup. Release verification must not claim credentialed mutation evidence when no explicit token is available.
 
 The source of truth for MCP tool schemas is `src/github_stars_contrib_mcp/tools/`.
+
+[![CI](https://github.com/svg153/github-stars-contrib-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/svg153/github-stars-contrib-mcp-server/actions/workflows/ci.yml)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  M[MCP client] --> S[stars-contrib server]
+  S --> G[GitHub contributions API]
+```
