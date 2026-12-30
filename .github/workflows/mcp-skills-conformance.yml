@@ -75,7 +75,7 @@ jobs:
       # Pinned to the official conformance repository revision that contains
       # the SEP-2640 server scenarios used by this reference implementation.
       - name: Run official MCP conformance scenario
-        uses: modelcontextprotocol/conformance@7169291ec0b68eb370fddcd9947313ab0d5e4156
+        uses: modelcontextprotocol/conformance@b07ce9d8f9dc08d643ec858828ab934316df72ba
         with:
           mode: server
           url: http://127.0.0.1:8766/mcp
